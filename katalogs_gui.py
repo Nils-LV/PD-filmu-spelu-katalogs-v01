@@ -9,12 +9,13 @@ import random                            # Importējam moduli nejaušas izvēles
 # ==============================================================================
 # 2. SADAĻA: SĀKOTNĒJIE DATI UN KONSTANTES
 # ==============================================================================
-# Galvenā datu struktūra: saraksts (list), kurā katrs elements ir vārdnīca (dict) ar 5 atslēgām
+# Galvenā datu struktūra: saraksts (list), kurā katrs elements ir vārdnīca (dict) ar 6 atslēgām (pievienota "varoni")
 katalogs = [
-    {"nosaukums": "Interstellar", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 9, "statuss": "Pabeigts"},
-    {"nosaukums": "The Witcher 3", "tips": "Spēle", "zanrs": "RPG", "vertejums": 10, "statuss": "Pabeigts"},
-    {"nosaukums": "Dune: Part Two", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 0, "statuss": "Plānots"},
-    {"nosaukums": "Minecraft", "tips": "Spēle", "zanrs": "Sandbox", "vertejums": 8, "statuss": "Pabeigts"}
+    {"nosaukums": "Interstellar", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 9, "statuss": "Pabeigts", "varoni": "Cooper, Murph"},
+    {"nosaukums": "The Witcher 3", "tips": "Spēle", "zanrs": "RPG", "vertejums": 10, "statuss": "Pabeigts", "varoni": "Geralt, Ciri, Yennefer"},
+    {"nosaukums": "Dune: Part Two", "tips": "Filma", "zanrs": "Sci-Fi", "vertejums": 0, "statuss": "Plānots", "varoni": "Paul Atreides, Chani"},
+    # Minecraft nav galveno varoņu, tāpēc atslēga "varoni" ir tukša virkne ""
+    {"nosaukums": "Minecraft", "tips": "Spēle", "zanrs": "Sandbox", "vertejums": 8, "statuss": "Pabeigts", "varoni": ""}
 ]
 
 # Konstantes (nemainīgi saraksti) ar atļautajām vērtībām izvēlnēm un datu pārbaudei
@@ -44,10 +45,11 @@ def atjaunot_sarakstu():
         # Pārbaudām tipu: True, ja izvēlēts "Visi" VAI ieraksta tips sakrīt ar izvēlēto
         tips_atbilst = (izveletais_tips == "Visi") or (ieraksts["tips"] == izveletais_tips)
         
-        # Pārbaudām meklēšanas tekstu: meklējam vārda daļu (in) nosaukumā VAI žanrā (arī mazajos burtos)
+        # Pārbaudām meklēšanas tekstu: meklējam vārda daļu (in) nosaukumā, žanrā VAI galvenajos varoņos
         teksts_atbilst = (
             meklesanas_teksts in ieraksts["nosaukums"].lower() or 
-            meklesanas_teksts in ieraksts["zanrs"].lower()
+            meklesanas_teksts in ieraksts["zanrs"].lower() or
+            meklesanas_teksts in ieraksts["varoni"].lower()
         )
         
         # Ja abi nosacījumi ir patiesi (True), pievienojam ierakstu atlases sarakstam
@@ -61,10 +63,16 @@ def atjaunot_sarakstu():
 
     # Ar enumerate(..., start=1) piešķiram katram atrastajam ierakstam kārtas numuru, sākot no 1
     for nr, ieraksts in enumerate(atbilstosie_ieraksti, start=1):
+        # Pārbaudām, vai ierakstam ir norādīti galvenie varoņi (ja nav tukšs, pievienojam tos rindas beigās)
+        if ieraksts["varoni"] != "":
+            varonu_teksts = f" | Varoņi: {ieraksts['varoni']}"
+        else:
+            varonu_teksts = ""  # Ja varoņu nav, nepievienojam lieku tekstu
+            
         # Formatējam vienu pārskatāmu teksta rindiņu ar f-string palīdzību
         teksts = (
             f"{nr}. {ieraksts['nosaukums']} ({ieraksts['tips']}) | "
-            f"{ieraksts['zanrs']} | {ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]"
+            f"{ieraksts['zanrs']} | {ieraksts['vertejums']}/10 | [{ieraksts['statuss']}]{varonu_teksts}"
         )
         # Ievietojam izveidoto rindiņu saraksta loga apakšā
         saraksta_logs.insert(tk.END, teksts)
@@ -84,8 +92,11 @@ def pievienot_ierakstu():
     z = ievade_zanrs.get().strip()
     v_teksts = ievade_vertejums.get().strip()
     s = statuss_var.get()
+    # Nolasām galvenos varoņus; ja lauks atstāts tukšs, mainīgajā saglabāsies tukša virkne "" (nav obligāts!)
+    varoni = ievade_varoni.get().strip()
 
     # 1. PĀRBAUDE: Nosaukums un žanrs nedrīkst būt tukši vai sastāvēt tikai no atstarpēm
+    # (Galvenos varoņus šeit nepārbaudām, jo tos drīkst atstāt tukšus!)
     if n == "" or z == "":
         messagebox.showerror("Kļūda", "Nosaukums un žanrs nedrīkst būt tukši!")
         return  # Apstādinām pievienošanu
@@ -105,21 +116,23 @@ def pievienot_ierakstu():
         messagebox.showerror("Kļūda", "Izvēlēts neatļauts tips vai statuss!")
         return
 
-    # Pievienojam jaunu vārdnīcu galvenajam kataloga sarakstam
+    # Pievienojam jaunu vārdnīcu galvenajam kataloga sarakstam (ieskaitot lauku "varoni")
     katalogs.append({
         "nosaukums": n,
         "tips": t,
         "zanrs": z,
         "vertejums": v,
-        "statuss": s
+        "statuss": s,
+        "varoni": varoni
     })
 
-    # Notīrām ievades laukus un atgriežam izvēlnes noklusējuma stāvoklī
+    # Notīrām visus ievades laukus un atgriežam izvēlnes noklusējuma stāvoklī
     ievade_nosaukums.delete(0, tk.END)
     tips_var.set("Filma")
     ievade_zanrs.delete(0, tk.END)
     ievade_vertejums.delete(0, tk.END)
     statuss_var.set("Pabeigts")
+    ievade_varoni.delete(0, tk.END)         # Notīrām arī galveno varoņu lauku
     
     atjaunot_sarakstu()                     # Atjaunojam redzamo sarakstu
     messagebox.showinfo("Veiksmīgi", f"'{n}' ir pievienots katalogam!")
@@ -167,10 +180,13 @@ def ko_skatities_sovakar():
     
     # Nejauši izvēlamies vienu vārdnīcu no plānoto saraksta
     izvele = random.choice(planotie)
+    # Ja plānotajam ierakstam ir norādīti varoņi, pievienojam tos paziņojumam
+    varonu_info = f"\nGalvenie varoņi: {izvele['varoni']}" if izvele["varoni"] else ""
+    
     # Parādām izvēlēto ieteikumu uznirstošajā logā
     messagebox.showinfo(
         "Šovakara ieteikums 🎲", 
-        f"Šovakar iesakām izbaudīt:\n\n🎬 {izvele['nosaukums']}\nTips: {izvele['tips']} | Žanrs: {izvele['zanrs']}"
+        f"Šovakar iesakām izbaudīt:\n\n🎬 {izvele['nosaukums']}\nTips: {izvele['tips']} | Žanrs: {izvele['zanrs']}{varonu_info}"
     )
 
 
@@ -203,8 +219,8 @@ def paradit_statistiku():
 # 4. SADAĻA: GRAFISKĀ INTERFEISA (LOGA UN ELEMENTU) IZVEIDE
 # ==============================================================================
 logs = tk.Tk()                              # Izveidojam galveno programmas logu
-logs.title("Filmu un spēļu katalogs v1.0")   # Iestatām loga nosaukumu virsraksta joslā
-logs.geometry("660x640")                    # Iestatām loga izmēru pikseļos (platums x augstums)
+logs.title("Filmu un spēļu katalogs v1.1")   # Iestatām loga nosaukumu virsraksta joslā
+logs.geometry("760x680")                    # Palielinām loga platumu un augstumu, lai ietilptu arī varoņi
 logs.configure(bg="#2b2d42")                # Uzstādām galvenā loga tumši zilo fona krāsu
 
 # --- 4.1. Virsraksts ---
@@ -218,60 +234,51 @@ virsraksts = tk.Label(
 virsraksts.pack(pady=(15, 10))              # Novietojam ar atkāpi: 15px no augšas, 10px no apakšas
 
 # --- 4.2. Meklēšanas un filtrēšanas bloks ---
-# LabelFrame ir rāmis ar redzamu apmali un virsrakstu
-filtra_ramis = tk.LabelFrame(logs, text=" 🔍 Meklēšana un filtrēšana ", font=("Arial", 10, "bold"), bg="#8d99ae", fg="#1d1e2c", padx=12, pady=8)
-filtra_ramis.pack(pady=5, padx=20, fill="x") # fill="x" izstiepj rāmi pa visu loga platumu
+filtra_ramis = tk.LabelFrame(logs, text=" 🔍 Meklēšana un filtrēšana (pēc nosaukuma, žanra vai varoņiem) ", font=("Arial", 10, "bold"), bg="#8d99ae", fg="#1d1e2c", padx=12, pady=8)
+filtra_ramis.pack(pady=5, padx=20, fill="x")
 
-# Teksts "Tips:" filtra blokā; side="left" novieto elementus vienu otram blakus no kreisās puses
 tk.Label(filtra_ramis, text="Tips:", bg="#8d99ae", fg="#1d1e2c", font=("Arial", 9, "bold")).pack(side="left", padx=(0, 4))
 
-filtra_tips_var = tk.StringVar(value="Visi") # Mainīgais, kas glabā izvēlēto filtra tipu
-# OptionMenu izveido izkrītošo izvēlni; command= automātiski atjauno sarakstu pie izvēles maiņas
+filtra_tips_var = tk.StringVar(value="Visi")
 izvelne_filtrs = tk.OptionMenu(filtra_ramis, filtra_tips_var, "Visi", "Filma", "Spēle", command=lambda _: atjaunot_sarakstu())
 izvelne_filtrs.config(width=7, bg="#edf2f4", fg="#1d1e2c", highlightthickness=0, font=("Arial", 9))
 izvelne_filtrs.pack(side="left", padx=(0, 12))
 
-# Teksts "Meklēt:" un ievades lauks Entry
 tk.Label(filtra_ramis, text="Meklēt:", bg="#8d99ae", fg="#1d1e2c", font=("Arial", 9, "bold")).pack(side="left", padx=(0, 4))
-ievade_meklet = tk.Entry(filtra_ramis, width=25, font=("Arial", 10))
+ievade_meklet = tk.Entry(filtra_ramis, width=30, font=("Arial", 10))
 ievade_meklet.pack(side="left", padx=(0, 8))
-# .bind("<KeyRelease>", ...) izsauc saraksta atjaunošanu katru reizi, kad lietotājs atlaiž tastatūras taustiņu
 ievade_meklet.bind("<KeyRelease>", lambda event: atjaunot_sarakstu())
 
-# Poga meklēšanas lauka un filtra notīrīšanai
 poga_notirit = tk.Button(filtra_ramis, text="Notīrīt", command=notirit_filtru, font=("Arial", 9, "bold"), bg="#2b2d42", fg="white", padx=8, pady=2, cursor="hand2")
 poga_notirit.pack(side="left")
 
 # --- 4.3. Saraksta attēlošanas bloks ---
-saraksta_ramis = tk.Frame(logs, bg="#2b2d42") # Neredzams konteiners saraksta lodziņam
+saraksta_ramis = tk.Frame(logs, bg="#2b2d42")
 saraksta_ramis.pack(pady=8, padx=20)
 
-# Listbox rāda saraksta rindas; Consolas ir vienāda platuma (monospace) fonts labākai izlīdzināšanai
-saraksta_logs = tk.Listbox(saraksta_ramis, width=76, height=9, font=("Consolas", 10), bg="#edf2f4", fg="#1d1e2c", selectbackground="#8d99ae")
+# Listbox rāda saraksta rindas; palielinām platumu (width=90), lai rinda ar varoņiem būtu labi redzama
+saraksta_logs = tk.Listbox(saraksta_ramis, width=90, height=9, font=("Consolas", 10), bg="#edf2f4", fg="#1d1e2c", selectbackground="#8d99ae")
 saraksta_logs.pack()
 
 # --- 4.4. Jauna ieraksta ievades bloks (.grid() režģis) ---
 ievades_ramis = tk.LabelFrame(logs, text=" Pievienot jaunu ierakstu ", font=("Arial", 11, "bold"), bg="#8d99ae", fg="#1d1e2c", padx=20, pady=12)
 ievades_ramis.pack(pady=10, padx=20, fill="x")
 
-# Iekštelpās "ievades_ramis" izmantojam .grid(row=..., column=...), kas sakārto elementus tabulas šūnās
-# sticky="w" (West) piespiež elementu šūnas kreisajai malai
-
-# 0. rinda: Nosaukums (0. kolonnā nosaukums, 1. kolonnā ievades lauks)
+# 0. rinda: Nosaukums
 tk.Label(ievades_ramis, text="Nosaukums:", bg="#8d99ae", fg="#1d1e2c", font=("Arial", 10, "bold")).grid(row=0, column=0, sticky="w", pady=4)
-ievade_nosaukums = tk.Entry(ievades_ramis, width=35, font=("Arial", 10))
+ievade_nosaukums = tk.Entry(ievades_ramis, width=40, font=("Arial", 10))
 ievade_nosaukums.grid(row=0, column=1, sticky="w", padx=10, pady=4)
 
-# 1. rinda: Tips (OptionMenu izkrītošā izvēlne)
+# 1. rinda: Tips
 tk.Label(ievades_ramis, text="Tips:", bg="#8d99ae", fg="#1d1e2c", font=("Arial", 10, "bold")).grid(row=1, column=0, sticky="w", pady=4)
-tips_var = tk.StringVar(value="Filma")      # Noklusējuma vērtība ir "Filma"
-izvelne_tips = tk.OptionMenu(ievades_ramis, tips_var, *ATLAUTIE_TIPI) # * izpako sarakstu kā atsevišķus argumentus
+tips_var = tk.StringVar(value="Filma")
+izvelne_tips = tk.OptionMenu(ievades_ramis, tips_var, *ATLAUTIE_TIPI)
 izvelne_tips.config(width=12, bg="#edf2f4", fg="#1d1e2c", highlightthickness=0)
 izvelne_tips.grid(row=1, column=1, sticky="w", padx=10, pady=4)
 
 # 2. rinda: Žanrs
 tk.Label(ievades_ramis, text="Žanrs:", bg="#8d99ae", fg="#1d1e2c", font=("Arial", 10, "bold")).grid(row=2, column=0, sticky="w", pady=4)
-ievade_zanrs = tk.Entry(ievades_ramis, width=35, font=("Arial", 10))
+ievade_zanrs = tk.Entry(ievades_ramis, width=40, font=("Arial", 10))
 ievade_zanrs.grid(row=2, column=1, sticky="w", padx=10, pady=4)
 
 # 3. rinda: Vērtējums
@@ -279,22 +286,26 @@ tk.Label(ievades_ramis, text="Vērtējums (0-10):", bg="#8d99ae", fg="#1d1e2c", 
 ievade_vertejums = tk.Entry(ievades_ramis, width=10, font=("Arial", 10))
 ievade_vertejums.grid(row=3, column=1, sticky="w", padx=10, pady=4)
 
-# 4. rinda: Statuss (OptionMenu izkrītošā izvēlne)
+# 4. rinda: Statuss
 tk.Label(ievades_ramis, text="Statuss:", bg="#8d99ae", fg="#1d1e2c", font=("Arial", 10, "bold")).grid(row=4, column=0, sticky="w", pady=4)
-statuss_var = tk.StringVar(value="Pabeigts") # Noklusējuma vērtība ir "Pabeigts"
+statuss_var = tk.StringVar(value="Pabeigts")
 izvelne_statuss = tk.OptionMenu(ievades_ramis, statuss_var, *ATLAUTIE_STATUSA_VEIDI)
 izvelne_statuss.config(width=12, bg="#edf2f4", fg="#1d1e2c", highlightthickness=0)
 izvelne_statuss.grid(row=4, column=1, sticky="w", padx=10, pady=4)
 
+# 5. rinda (JAUNS): Galvenie varoņi (var atstāt tukšu, ja filmai/spēlei nav konkrētu varoņu)
+tk.Label(ievades_ramis, text="Galvenie varoņi (ja nav, atstāj tukšu):", bg="#8d99ae", fg="#1d1e2c", font=("Arial", 10, "bold")).grid(row=5, column=0, sticky="w", pady=4)
+ievade_varoni = tk.Entry(ievades_ramis, width=40, font=("Arial", 10))
+ievade_varoni.grid(row=5, column=1, sticky="w", padx=10, pady=4)
+
 # --- 4.5. Darbību pogu bloks ---
-pogu_ramis = tk.Frame(logs, bg="#2b2d42")     # Rāmis, lai visas 4 pogas stāvētu vienā rindā blakus
+pogu_ramis = tk.Frame(logs, bg="#2b2d42")
 pogu_ramis.pack(pady=10)
 
-# Katrai pogai ar command=... piesaistām atbilstošo funkciju (rakstām funkcijas nosaukumu BEZ iekavām!)
 poga_pievienot = tk.Button(pogu_ramis, text="➕ Pievienot", command=pievienot_ierakstu, font=("Arial", 10, "bold"), bg="#2a9d8f", fg="white", padx=12, pady=6, cursor="hand2")
 poga_pievienot.pack(side="left", padx=5)
 
-poga_sovakar = tk.Button(pogu_ramis, text="🎲 Ko skatīties/spelet šovakar?", command=ko_skatities_sovakar, font=("Arial", 10, "bold"), bg="#f4a261", fg="#1d1e2c", padx=12, pady=6, cursor="hand2")
+poga_sovakar = tk.Button(pogu_ramis, text="🎲 Ko skatīties šovakar?", command=ko_skatities_sovakar, font=("Arial", 10, "bold"), bg="#f4a261", fg="#1d1e2c", padx=12, pady=6, cursor="hand2")
 poga_sovakar.pack(side="left", padx=5)
 
 poga_statistika = tk.Button(pogu_ramis, text="📊 Statistika", command=paradit_statistiku, font=("Arial", 10, "bold"), bg="#457b9d", fg="white", padx=12, pady=6, cursor="hand2")
