@@ -2,6 +2,8 @@
 import tkinter as tk
 # No tkinter atsevišķi importējam messagebox moduli uznirstošo kļūdu un paziņojumu logu rādīšanai
 from tkinter import messagebox
+# Importējam random moduli, lai varētu nejauši izvēlēties vienu plānoto filmu vai spēli
+import random
 
 # Sākotnējie dati: saraksts (list), kurā katrs elements ir vārdnīca (dictionary) ar informāciju par filmu vai spēli
 katalogs = [
@@ -42,27 +44,23 @@ def pievienot_ierakstu():
     # --- 1. PĀRBAUDE: Tukši teksta lauki ---
     # Pārbaudām, vai pēc atstarpju noņemšanas (.strip()) nosaukums vai žanrs ir palicis pilnīgi tukšs ("")
     if n == "" or z == "":
-        # Parādām kļūdas logu un ar "return" pārtraucam funkciju, lai tukšs ieraksts netiktu pievienots
-        messagebox.showerror("Kļūda (1. pārbaude)", "Nosaukums un žanrs nedrīkst būt tukši vai saturēt tikai atstarpes!")
+        messagebox.showerror("Kļūda", "Nosaukums un žanrs nedrīkst būt tukši vai saturēt tikai atstarpes!")
         return
 
     # --- 2. PĀRBAUDE: Vērtējuma tips un robežas (0 līdz 10) ---
-    # Izmantojam try / except ValueError, lai programma neapstātos ar kļūdu, ja ievadīts vārds (piem., "desmit") vai tukšums
+    # Izmantojam try / except ValueError, lai programma neapstātos ar kļūdu, ja ievadīts vārds (piem., "desmit")
     try:
         v = int(v_teksts)                   # Mēģinām pārvērst ievadīto tekstu par veselu skaitli
         # Pārbaudām, vai skaitlis atrodas atļautajās robežās no 0 līdz 10 (ieskaitot)
         if not (0 <= v <= 10):
-            # Ja skaitlis ir, piemēram, -5 vai 99, mākslīgi izsaucam ValueError, lai pārietu uz except bloku
-            raise ValueError
+            raise ValueError              # Ja nav, izsaucam kļūdu, lai pārietu uz except bloku
     except ValueError:
-        # Ja neizdevās pārvērst par veselu skaitli vai skaitlis ir ārpus 0–10, rādām kļūdu un pārtraucam
-        messagebox.showerror("Kļūda (2. pārbaude)", "Vērtējumam jābūt veselam skaitlim robežās no 0 līdz 10!")
+        messagebox.showerror("Kļūda", "Vērtējumam jābūt veselam skaitlim robežās no 0 līdz 10!")
         return
 
     # --- 3. PĀRBAUDE: Atļautās vērtības (Tips un Statuss) ---
-    # Lai gan Tkinter OptionMenu jau ierobežo izvēli, papildus pārbaudām vērtības sarakstos (drošībai)
     if t not in ATLAUTIE_TIPI or s not in ATLAUTIE_STATUSA_VEIDI:
-        messagebox.showerror("Kļūda (3. pārbaude)", "Izvēlēts neatļauts tips vai statuss!")
+        messagebox.showerror("Kļūda", "Izvēlēts neatļauts tips vai statuss!")
         return
 
     # Ja visas pārbaudes ir veiksmīgi izietas, pievienojam jauno ierakstu sarakstam
@@ -85,16 +83,14 @@ def pievienot_ierakstu():
     atjaunot_sarakstu()
     messagebox.showinfo("Veiksmīgi", f"'{n}' ir pievienots katalogam!")
 
-# --- 4. PĀRBAUDE (B variants): Aizsardzība pret nepareizu darbību sarakstā ---
-# (Konsoles A variantā šeit būtu while cikla "else:" zars nepareizai komandai;
-# Tkinter logā pārbaudām, vai lietotājs vispār ir iezīmējis kādu ierakstu pirms dzēšanas)
+# Funkcija izvēlētā ieraksta dzēšanai
 def dzest_izveleto():
-    # curselection() atgriež sarakstu ar iezīmēto rindu indeksiem (piemēram, (0,))
+    # curselection() atgriež sarakstu ar iezīmēto rindu indeksiem
     izveletais = saraksta_logs.curselection()
     
-    # Ja lietotājs nav uzklikšķinājis uz nevienas rindas, saraksts ir tukšs
+    # Pārbaudām, vai lietotājs vispār ir iezīmējis kādu ierakstu pirms dzēšanas
     if not izveletais:
-        messagebox.showwarning("Brīdinājums (4. pārbaude)", "Vispirms sarakstā izvēlies ierakstu, kuru vēlies dzēst!")
+        messagebox.showwarning("Brīdinājums", "Vispirms sarakstā izvēlies ierakstu, kuru vēlies dzēst!")
         return
     
     # Paņemam pirmo iezīmēto indeksu un izdzēšam attiecīgo elementu no kataloga
@@ -106,14 +102,39 @@ def dzest_izveleto():
     atjaunot_sarakstu()
     messagebox.showinfo("Dzēsts", f"Ieraksts '{dzestais_nosaukums}' tika izdzēsts.")
 
+# --- JAUNĀ FUNKCIJA: 1. "Ko skatīties / spēlēt šovakar?" ---
+def ko_skatities_sovakar():
+    # Izfiltrējam no kataloga tikai tos ierakstus, kuru statuss ir "Plānots"
+    planotie = [ieraksts for ieraksts in katalogs if ieraksts["statuss"] == "Plānots"]
+    
+    # OBLIGĀTAIS ROBEŽGADĪJUMS: Pārbaudām, vai plānoto saraksts nav tukšs
+    # Ja saraksts ir tukšs, random.choice() izmestu IndexError kļūdu, tāpēc laicīgi to novēršam
+    if not planotie:
+        messagebox.showinfo(
+            "Nav plānotu ierakstu", 
+            "Tavā plānoto sarakstā šobrīd nav nevienas filmas vai spēles!\nPievieno kādu ierakstu ar statusu 'Plānots'."
+        )
+        return
+    
+    # Ar random.choice() nejauši izvēlamies vienu ierakstu no plānoto saraksta
+    izvele = random.choice(planotie)
+    
+    # Parādām draudzīgu ieteikuma paziņojumu uznirstošajā logā
+    messagebox.showinfo(
+        "Šovakara ieteikums 🎲", 
+        f"Šovakar iesakām izbaudīt:\n\n"
+        f"🎬 {izvele['nosaukums']}\n"
+        f"Tips: {izvele['tips']} | Žanrs: {izvele['zanrs']}"
+    )
+
 # =====================================================================
 # GRAFISKĀ INTERFEISA (LOGA UN ELEMENTU) IZVEIDE
 # =====================================================================
 
 # Izveidojam galveno programmas logu
 logs = tk.Tk()
-logs.title("Filmu un spēļu katalogs v0.3 (ar pārbaudēm)")
-logs.geometry("580x560")
+logs.title("Filmu un spēļu katalogs v0.4")
+logs.geometry("600x570")
 logs.configure(bg="#2b2d42")  # Tumši zils fons
 
 # Galvenais virsraksts
@@ -133,7 +154,7 @@ saraksta_ramis.pack(pady=5, padx=20)
 # Listbox saraksta attēlošanai
 saraksta_logs = tk.Listbox(
     saraksta_ramis, 
-    width=68, 
+    width=70, 
     height=9, 
     font=("Consolas", 10),
     bg="#edf2f4", 
@@ -159,10 +180,9 @@ tk.Label(ievades_ramis, text="Nosaukums:", bg="#8d99ae", fg="#1d1e2c", font=("Ar
 ievade_nosaukums = tk.Entry(ievades_ramis, width=32, font=("Arial", 10))
 ievade_nosaukums.grid(row=0, column=1, sticky="w", padx=10, pady=4)
 
-# 1. rinda: Tips (OptionMenu - neļauj lietotājam kļūdīties rakstībā)
+# 1. rinda: Tips (OptionMenu)
 tk.Label(ievades_ramis, text="Tips:", bg="#8d99ae", fg="#1d1e2c", font=("Arial", 10, "bold")).grid(row=1, column=0, sticky="w", pady=4)
 tips_var = tk.StringVar(value="Filma")
-# *ATLAUTIE_TIPI nodod saraksta elementus ("Filma", "Spēle") kā izvēlnes opcijas
 izvelne_tips = tk.OptionMenu(ievades_ramis, tips_var, *ATLAUTIE_TIPI)
 izvelne_tips.config(width=12, bg="#edf2f4", fg="#1d1e2c", highlightthickness=0)
 izvelne_tips.grid(row=1, column=1, sticky="w", padx=10, pady=4)
@@ -177,49 +197,64 @@ tk.Label(ievades_ramis, text="Vērtējums (0-10):", bg="#8d99ae", fg="#1d1e2c", 
 ievade_vertejums = tk.Entry(ievades_ramis, width=10, font=("Arial", 10))
 ievade_vertejums.grid(row=3, column=1, sticky="w", padx=10, pady=4)
 
-# 4. rinda: Statuss (OptionMenu - neļauj lietotājam kļūdīties rakstībā)
+# 4. rinda: Statuss (OptionMenu)
 tk.Label(ievades_ramis, text="Statuss:", bg="#8d99ae", fg="#1d1e2c", font=("Arial", 10, "bold")).grid(row=4, column=0, sticky="w", pady=4)
 statuss_var = tk.StringVar(value="Pabeigts")
-# *ATLAUTIE_STATUSA_VEIDI nodod saraksta elementus ("Pabeigts", "Plānots") kā izvēlnes opcijas
 izvelne_statuss = tk.OptionMenu(ievades_ramis, statuss_var, *ATLAUTIE_STATUSA_VEIDI)
 izvelne_statuss.config(width=12, bg="#edf2f4", fg="#1d1e2c", highlightthickness=0)
 izvelne_statuss.grid(row=4, column=1, sticky="w", padx=10, pady=4)
 
-# --- 3. BLOKS: Pogu rāmis (lai "Pievienot" un "Dzēst" stāvētu blakus) ---
+# --- 3. BLOKS: Pogu rāmis ---
 pogu_ramis = tk.Frame(logs, bg="#2b2d42")
 pogu_ramis.pack(pady=5)
 
 # Poga ieraksta pievienošanai
 poga_pievienot = tk.Button(
     pogu_ramis, 
-    text="Pievienot katalogam", 
+    text="Pievienot", 
     command=pievienot_ierakstu,
-    font=("Arial", 11, "bold"),
-    bg="#2a9d8f",                           # Zaļgana krāsa pievienošanai
+    font=("Arial", 10, "bold"),
+    bg="#2a9d8f",                           # Zaļgana krāsa
     fg="white",
     activebackground="#21867a",
     activeforeground="white",
-    padx=15, 
+    padx=12, 
     pady=6,
     cursor="hand2"
 )
-poga_pievienot.pack(side="left", padx=10)   # Novietojam kreisajā pusē ar 10px atstarpi
+poga_pievienot.pack(side="left", padx=6)
+
+# Jaunā poga nejaušai plānotā ieraksta izvēlei
+poga_sovakar = tk.Button(
+    pogu_ramis, 
+    text="🎲 Ko skatīties / spēlēt šovakar?", 
+    command=ko_skatities_sovakar,           # Izsauc mūsu jauno funkciju
+    font=("Arial", 10, "bold"),
+    bg="#f4a261",                           # Oranža/dzeltena akcenta krāsa
+    fg="#1d1e2c",
+    activebackground="#e76f51",
+    activeforeground="white",
+    padx=12, 
+    pady=6,
+    cursor="hand2"
+)
+poga_sovakar.pack(side="left", padx=6)
 
 # Poga izvēlētā ieraksta dzēšanai
 poga_dzest = tk.Button(
     pogu_ramis, 
     text="Dzēst izvēlēto", 
     command=dzest_izveleto,
-    font=("Arial", 11, "bold"),
-    bg="#ef233c",                           # Sarkana krāsa dzēšanai
+    font=("Arial", 10, "bold"),
+    bg="#ef233c",                           # Sarkana krāsa
     fg="white",
     activebackground="#d90429",
     activeforeground="white",
-    padx=15, 
+    padx=12, 
     pady=6,
     cursor="hand2"
 )
-poga_dzest.pack(side="left", padx=10)       # Novietojam blakus pa labi
+poga_dzest.pack(side="left", padx=6)
 
 # Pirmo reizi aizpildām sarakstu pie programmas palaišanas
 atjaunot_sarakstu()
